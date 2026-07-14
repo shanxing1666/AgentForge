@@ -1,0 +1,36 @@
+# 本地开发环境 — 无需 Docker，禁用数据库/Redis 依赖
+agentforge:
+  dev-mode: true
+  rag:
+    chunk-size: 500
+    chunk-overlap: 50
+  tool:
+    mcp-timeout: 30s
+  eval:
+    concurrency: 4
+
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  ai:
+    openai:
+      api-key: ${DEEPSEEK_API_KEY:sk-dummy-key}
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.7
+          max-tokens: 4096
+
+logging:
+  level:
+    com.agentforge: DEBUG
+    org.springframework.ai: DEBUG

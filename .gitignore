@@ -1,0 +1,9 @@
+node_modules/
+target/
+*.class
+*.jar
+*.log
+.env
+.idea/
+*.iml
+.DS_Store

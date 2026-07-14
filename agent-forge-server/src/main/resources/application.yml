@@ -1,0 +1,111 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: agent-forge
+
+  # PostgreSQL + pgvector — 业务数据 + 向量存储
+  datasource:
+    url: jdbc:postgresql://localhost:5432/agentforge
+    username: agentforge
+    password: agentforge123
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+
+  # Redis — 工作记忆缓存 + 消息总线
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 4
+
+  # AI 模型配置 — 使用 DeepSeek (OpenAI 兼容协议)
+  ai:
+    openai:
+      api-key: ${DEEPSEEK_API_KEY:sk-xxx}
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      embedding:
+        # DeepSeek 无 Embedding API，生产环境需单独配置 OpenAI Embedding
+        api-key: ${OPENAI_API_KEY:${DEEPSEEK_API_KEY:sk-xxx}}
+        base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.7
+          max-tokens: 4096
+
+# MyBatis-Plus
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.agentforge.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# Actuator — 健康检查 + 指标暴露
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+
+# AgentForge 业务配置
+agentforge:
+  agent:
+    # 最大推理步数（防止无限循环）
+    max-steps: 20
+    # 默认超时时间
+    default-timeout: 300s
+  memory:
+    # 工作记忆 TTL（秒）
+    working-memory-ttl: 3600
+    # 语义记忆相似度阈值
+    semantic-similarity-threshold: 0.75
+    # 语义记忆最大召回数
+    semantic-top-k: 5
+  rag:
+    # 默认分块大小
+    chunk-size: 500
+    # 分块重叠
+    chunk-overlap: 50
+    # 混合检索权重 (0=纯向量, 1=纯关键词)
+    hybrid-weight: 0.7
+  tool:
+    # MCP 工具超时
+    mcp-timeout: 30s
+    # 工具执行沙箱（true=隔离执行）
+    sandbox-enabled: false
+  eval:
+    # 评测并发数
+    concurrency: 4
+    # 通过分数阈值
+    pass-threshold: 7.0
+
+# 日志
+logging:
+  level:
+    com.agentforge: DEBUG
+    com.agentforge.engine: TRACE
+    org.springframework.ai: DEBUG
